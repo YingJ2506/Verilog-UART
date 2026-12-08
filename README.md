@@ -2,8 +2,28 @@
 
 **SystemVerilog · 參數化 · 斷言驗證 · Task 封裝 TB**  
 **環境**：EDA Playground (Icarus Verilog + EPWave)  
-**狀態**：v1.1 基線 · 下一步：AXI4-Lite Slave + Parity + FIFO + SVA Checker  
-**倉庫結構**：`rtl/` `tb/` `docs/` `sim/` — 專案自包含
+**狀態**：v1.1 基線 · 目標：AXI4-Lite Slave + Parity + FIFO + SVA Checker  
+**結構**：`rtl/` `tb/` `docs/` `sim/` `local_ref/` — 專案自包含
+
+---
+
+## 專案概覽
+
+**目標**：實作參數化 UART TX/RX 並完成 Loopback 功能驗證，作為後續 AXI4-Lite 整合基線。
+
+**模組架構**：
+- `uart_tx`：啟始位元 + 8 資料位元 + 停止位元，移位暫存器架構，`tx_busy` 指示傳輸中
+- `uart_rx`：下降沿啟動、中心點採樣 (`BAUD_PERIOD-1`)、雙段式狀態機、`rx_done` 脈衝輸出
+- `uart_top`：TX→RX 直連，端到端資料完整性驗證
+
+**關鍵參數**：`CLK_FREQ=50MHz`、`BAUD_RATE=115200`、`DATA_WIDTH=8`、`STOP_BITS=1`，全參數化可重設
+
+**驗證策略**：
+- Module-based TB，Task 封裝 (`send_data`/`check_receive`) 支援參數化測試向量
+- Assertion 檢查：計數器邊界、介面協議 (`tx_start → ##1 tx_busy`)、單熱狀態
+- 測試覆蓋：Reset、Idle、單幀/多幀、中途 Reset、連續傳發、Loopback 端到端
+
+**環境**：EDA Playground (Icarus Verilog + EPWave)，無本地模擬器
 
 ---
 
@@ -128,15 +148,6 @@ end
 ├── WORKLOG.md
 └── README.md
 ```
-
----
-
-## 面試關鍵字
-
-- **架構**：參數化 UART、中心點採樣、雙段式 FSM、斷言驗證
-- **最難 Bug**：TX off-by-one (`bit_c==10`→`9`)、RX 採樣偏移 (`BAUD_PERIOD/2`→`BAUD_PERIOD-1`)、Reset 誤啟動 — 完整記錄於 `docs/debug_log.md`
-- **驗證哲學**：斷言取代人工看波型、Task 封裝支援參數掃描、雙段式 FSM 開啟形式化路徑
-- **下一步**：AXI4-Lite Slave (獨立讀寫 Channel)、內建 FIFO、獨立 SVA Checker (`bind`)
 
 ---
 
